@@ -20,3 +20,7 @@ The ZUKU plugin is free. The additional local ZWF editing skill runs with Python
 If an upload is interrupted, check the status of the existing game before trying again. Use the [account connection page](https://zuku.kr/oauth/device) to revoke access. Revoking access leaves published games in place.
 
 See the [privacy policy](https://zuku.kr/w/privacy), [terms](https://zuku.kr/w/terms), [license](LICENSE) and [notice](NOTICE).
+
+## Check a ChatGPT submission
+
+From the matching Git tag, run `python3 -IBS qa/contract/test_review.py` and `python3 -IBS qa/package.py --verify dist/ZUKU-ChatGPT-1.3.1.zip`. The second command reopens the submission ZIP and checks its contents against the checkout. Five positive cases cover all four tools. Three negative cases cover unsupported purchases, private drafts and shell access. The [live tool checks](server/README.md) and [review in ChatGPT](https://developers.openai.com/plugins/deploy/submission#testing) are separate steps.

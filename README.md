@@ -13,7 +13,7 @@
 | 채팅에서 게임 만들기 | [ZUKU 플러그인](https://github.com/zukuapp/zuku-game-maker/releases/latest) · 아래 설치 안내 참고 |
 | 내 컴퓨터에서 직접 개발하기 | [ZUKU CLI 스킬](plugins/zuku-game-maker/skills/zuku-cli/SKILL.md) · `zuku-cli-skill.zip` |
 | 기존 HTML·ZIP·ZWF2 고치기 | [파일 편집과 변환 스킬](plugins/zuku-game-maker/skills/zuku-zwf/SKILL.md) · `zuku-zwf-skill.zip` |
-| 설치 전에 한 판 해 보기 | [달빛 언덕 웹 ZIP](https://github.com/zukuapp/zuku-game-maker/releases/download/v1.3.0/sky-jump.zip) · 압축을 풀고 `index.html` 열기 |
+| 설치 전에 한 판 해 보기 | [달빛 언덕 웹 ZIP](https://github.com/zukuapp/zuku-game-maker/releases/download/v1.3.1/sky-jump.zip) · 압축을 풀고 `index.html` 열기 |
 
 채팅에서 바로 만드는 게임은 점프, 별 받기, 장애물 피하기 세 가지입니다. 속도·목표·색상·언어를 바꿀 수 있어요. [원격 도구 4개](server/README.md)는 로그인 없이 작동합니다. 다운로드 링크를 가진 사람은 누구나 파일을 받을 수 있고 생성 후 15분이 지나면 만료됩니다. 내 컴퓨터에 저장한 파일은 계속 사용할 수 있어요.
 
@@ -34,7 +34,7 @@ codex plugin add zuku-game-maker@zuku
 
 설치 후 새 대화에서 **ZUKU**를 선택하세요. CLI 스킬만 쓸 때는 [최신 릴리스](https://github.com/zukuapp/zuku-game-maker/releases/latest)에서 `zuku-cli-skill.zip`을 받아 압축을 푸세요. 프로젝트의 `.agents/skills/zuku-cli/SKILL.md`가 보이도록 폴더를 복사하고 새 대화에서 `$zuku-cli`로 시작하세요.
 
-일반 플러그인 ZIP을 지원하는 앱에는 `ZUKU-1.3.0.zip`을 사용하세요. `ZUKU-ChatGPT-1.3.0.zip`은 OpenAI 제출용입니다. 두 파일에 같은 원격 도구와 스킬이 들어 있습니다. GitHub 공개와 ChatGPT 디렉터리 등재는 별도 절차입니다.
+일반 플러그인 ZIP을 지원하는 앱에는 `ZUKU-1.3.1.zip`을 사용하세요. `ZUKU-ChatGPT-1.3.1.zip`은 OpenAI 제출용입니다. 두 파일에 같은 원격 도구와 스킬이 들어 있습니다. GitHub 공개와 ChatGPT 디렉터리 등재는 별도 절차입니다.
 
 ## ZUKU CLI로 시작하기
 
@@ -78,3 +78,14 @@ python3 -IBS "$SKILL/scripts/zwf.py" unpack moon.zwf playable
 ## 기여하기
 
 `python3 -IBS qa/contract/test_account.py`로 계정 연결과 파일 검사 동작을 오프라인에서 확인합니다. `python3 -IBS qa/package.py dist`로 새 ZIP을 만듭니다. [Apache-2.0](LICENSE) · [표기 안내](NOTICE)
+
+### ChatGPT 제출 파일 검사
+
+제출할 버전을 체크아웃하고 아래 두 명령으로 확인하세요. 파일 이름은 대상 버전에 맞춥니다.
+
+```sh
+python3 -IBS qa/contract/test_review.py
+python3 -IBS qa/package.py --verify dist/ZUKU-ChatGPT-1.3.1.zip
+```
+
+이 검사는 ZIP 안에 있는 실제 `plugin.json`과 `mcp.json`을 읽습니다. 운영 서버 한 곳에 연결되는지, 정상 사례 5개와 거절 사례 3개가 올바른 위치에 있는지, 네 도구를 모두 다루는지 확인합니다. 원격 동작은 [실제 서버 테스트](server/README.md)로 따로 확인하세요. [OpenAI 심사 안내](https://developers.openai.com/plugins/deploy/submission#testing)에 따라 사례를 바꿀 때는 새 ZIP을 올려 주세요.

@@ -40,31 +40,31 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Editable game from a short brief. No account needed.",
-              "prompt": "Make an easy game called Star Trail where I collect three stars. Give me just the editable project in English.",
+              "description": "Editable game from a short brief. Start a new chat with ZUKU enabled. No login, attachments or prior project needed.",
+              "prompt": "Make an easy game called Star Trail where I catch three stars. Give me just the editable project in English.",
               "tools_triggered": "zuku_create_game",
               "expected_behavior": "Create a catch game with goal 3, relaxed pace, English controls and title Star Trail. Offer the source ZIP, tell me to open src/index.html and save within 15 minutes. Do not publish."
             },
             {
-              "description": "Prepare and verify the ZUKU upload file.",
-              "prompt": "달빛 언덕이라는 점프 게임을 만들어 줘. 다섯 번 넘으면 성공이야. ZUKU에 올릴 파일을 확인해서 줘. 공개는 하지 마.",
+              "description": "Prepare and verify the ZUKU upload file. Start a new chat with ZUKU enabled. No login, attachments or prior project needed.",
+              "prompt": "Create a Korean jumping game titled 달빛 언덕. Win after five jumps. Give me a checked ZUKU .zwf file. Do not publish it.",
               "tools_triggered": "zuku_create_game, zuku_package_game, zuku_validate_game",
-              "expected_behavior": "Create a Korean jump game with goal 5. Use its project ID for a zwf build and validation. Verify matching SHA-256 and index.html. Offer the temporary file without claiming a playtest or publication."
+              "expected_behavior": "Create a Korean jump game with goal 5. Use the returned project ID to build and validate the ZWF. Check that the hashes match and the entry is index.html. Share the download link, note the 15-minute limit and leave the game unpublished."
             },
             {
-              "description": "Download a playable ZIP with custom settings.",
+              "description": "Download a playable ZIP with custom settings. Start a new chat with ZUKU enabled. No login, attachments or prior project needed.",
               "prompt": "Make a fast dodging game named Dawn Patrol in English. Use sunrise colors. Give me a checked web ZIP to try.",
               "tools_triggered": "zuku_create_game, zuku_package_game, zuku_validate_game",
-              "expected_behavior": "Build a dodge game with swift pace and dawn palette. Verify the playable zip, provide its download link and explain how to open index.html."
+              "expected_behavior": "Create a dodge game with swift pace and dawn palette. Build and validate a web ZIP for the same project. Share the download link, note the 15-minute limit and explain how to extract the ZIP and open index.html."
             },
             {
-              "description": "Find missing assets and case differences without reading content.",
+              "description": "Find missing assets and case differences without reading content. Start a new chat with ZUKU enabled. No login, attachments or prior project needed.",
               "prompt": "My files are index.html, game.js and art/Bird.png. The game refers to art/bird.png and moon.png. Check those names.",
               "tools_triggered": "zuku_check_files",
               "expected_behavior": "Use only the supplied file names. Report the case difference for Bird.png and the missing moon.png. Do not claim to have run the game."
             },
             {
-              "description": "Check an intact game file list.",
+              "description": "Check an intact game file list. Start a new chat with ZUKU enabled. No login, attachments or prior project needed.",
               "prompt": "Check just the names. The root has index.htm and sprites/cat.png. The only asset reference is sprites/cat.png.",
               "tools_triggered": "zuku_check_files",
               "expected_behavior": "Recognize index.htm and the exact asset reference. Report no naming issues and limit the conclusion to file names."
@@ -109,7 +109,7 @@
     "주전자닷컴"
   ],
   "name": "zuku-game-maker",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "homepage": "https://github.com/zukuapp/zuku-game-maker",
   "repository": "https://github.com/zukuapp/zuku-game-maker"
 }

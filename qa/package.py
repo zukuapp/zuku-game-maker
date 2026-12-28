@@ -33,6 +33,55 @@ def require(ok, why):
         raise ValueError(why)
 
 
+REVIEW_TOOLS = {'zuku_create_game', 'zuku_package_game', 'zuku_validate_game', 'zuku_check_files'}
+
+
+def check_review(manifest):
+    review = manifest.get('extensions', {}).get('com.openai', {}).get('review')
+    require(isinstance(review, dict), 'missing OpenAI review in root plugin.json')
+    cases = review.get('test_cases')
+    require(isinstance(cases, dict) and set(cases) == {'positive', 'negative'}, 'review.test_cases')
+    seen = set()
+    coverage = set()
+    for kind, count in (('positive', 5), ('negative', 3)):
+        rows = cases[kind]
+        require(isinstance(rows, list) and len(rows) == count, f'expected {count} {kind} cases')
+        fields = ['description', 'prompt']
+        if kind == 'positive':
+            fields += ['tools_triggered', 'expected_behavior']
+        for i, row in enumerate(rows, 1):
+            require(isinstance(row, dict), f'{kind} case {i}')
+            for field in fields:
+                value = row.get(field)
+                require(isinstance(value, str) and value.strip(), f'{kind} case {i} {field}')
+            prompt = ' '.join(row['prompt'].casefold().split())
+            require(prompt not in seen, 'duplicate review prompt')
+            seen.add(prompt)
+            if kind == 'positive':
+                coverage.update(t.strip() for t in row['tools_triggered'].split(','))
+    require(coverage == REVIEW_TOOLS, 'unknown or uncovered MCP tool')
+    return cases
+
+
+def verify_submission(payload):
+    # Inspect the bytes going to the directory, not a sidecar or a source template.
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
+        files = {name for name in EXPECTED if not name.startswith('.')}
+        require(sorted(z.namelist()) == sorted(files), 'expected the ChatGPT ZIP with one root manifest')
+        require(sum(item.file_size for item in z.infolist()) <= 8 * 1024**2, 'unexpected ZIP size')
+        require(not z.testzip(), 'directory package CRC')
+        manifest = json.loads(z.read('plugin.json'))
+        remote = json.loads(z.read('mcp.json'))
+        require(remote == {'$schema': SCHEMA.replace('plugin.schema', 'mcp.schema'),
+                           'mcpServers': {'zuku-cli': {
+                               'type': 'streamable-http', 'url': SERVER,
+                               'extensions': {'com.openai': {'auth': {'type': 'none'}}}
+                           }}}, 'expected one public MCP server without per-server cases')
+        require(manifest.get('name') == 'zuku-game-maker' and 'mcpServers' not in manifest, 'wrong plugin')
+        check_review(manifest)
+        return manifest
+
+
 def bundle(files):
     data = io.BytesIO()
     with zipfile.ZipFile(data, 'w') as output:
@@ -71,11 +120,7 @@ def check(files):
     require(info['category'] == 'Developer Tools', 'category')
     require(op['publication']['countries'] == [] and op['publication']['release_notes'], 'publication')
     require(op['review']['commerce'] is False and op['review']['commerce_description'], 'commerce')
-    cases = op['review']['test_cases']
-    require(len(cases['positive']) == 5 and len(cases['negative']) == 3, 'MCP cases')
-    require(len({row['prompt'] for row in cases['positive'] + cases['negative']}) == 8, 'unique prompts')
-    require({t.strip() for row in cases['positive'] for t in row['tools_triggered'].split(',')} ==
-            {'zuku_create_game', 'zuku_check_files', 'zuku_package_game', 'zuku_validate_game'}, 'MCP coverage')
+    check_review(portable)
     prompts = info['defaultPrompt']
     require(1 <= len(prompts) == len(set(' '.join(s.split()) for s in prompts)) <= 3, 'examples')
     require(all(s.strip() and len(s) <= 128 and '\n' not in s and '@' not in s for s in prompts), 'examples')
@@ -112,7 +157,9 @@ def artifacts():
     remote = json.loads(portal['mcp.json'])
     remote['mcpServers']['zuku-cli']['extensions'] = {'com.openai': {'auth': {'type': 'none'}}}
     portal['mcp.json'] = (json.dumps(remote, ensure_ascii=False, indent=2) + '\n').encode()
-    result['ZUKU-ChatGPT-' + version + '.zip'] = bundle(portal)
+    submitted = bundle(portal)
+    require(verify_submission(submitted) == json.loads(files['plugin.json']), 'submission manifest drift')
+    result['ZUKU-ChatGPT-' + version + '.zip'] = submitted
     for path in (SKILL, CLI):
         folder = path.split('/')[1]
         skill = {folder + '/' + k[len(path):]: b for k, b in files.items() if k.startswith(path)}
@@ -126,8 +173,20 @@ def artifacts():
 
 if __name__ == '__main__':
     args = argparse.ArgumentParser()
-    args.add_argument('output', type=Path)
-    directory = args.parse_args().output
+    action = args.add_mutually_exclusive_group(required=True)
+    action.add_argument('output', type=Path, nargs='?', help='new directory for built ZIPs')
+    action.add_argument('--verify', type=Path, metavar='CHATGPT_ZIP', help='read back a directory upload')
+    opts = args.parse_args()
+    if opts.verify:
+        payload = opts.verify.read_bytes()
+        manifest = verify_submission(payload)
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            for item in archive.namelist():
+                if item != 'mcp.json':
+                    require(archive.read(item) == (PACK/item).read_bytes(), 'different from this checkout: ' + item)
+        print('ZUKU', manifest['version'], '5 positive, 3 negative, 4 tools, 1 MCP', hashlib.sha256(payload).hexdigest())
+        raise SystemExit(0)
+    directory = opts.output
     directory.mkdir(exist_ok=True, parents=True)
     for filename, data in artifacts().items():
         with (directory/filename).open('xb') as output:
