@@ -1,10 +1,21 @@
 # ZUKU
 
-만들고 싶은 게임을 말해 주세요. 직접 플레이해 보고, 내 ZUKU 계정으로 올릴 수 있어요.
+별을 모으거나 장애물을 피하는 게임을 만들어 보세요. 바로 해 볼 파일과 직접 고칠 수 있는 소스를 받을 수 있어요.
 
 [플러그인 받기](https://github.com/zukuapp/zuku-game-maker/releases/latest) · [처음 사용하기](GUIDE.ko.md) · [도움말](SUPPORT.md) · [English](README.en.md)
 
-> 밤하늘에서 떨어지는 별을 피하는 게임을 만들어 줘. 휴대폰은 한 손으로, PC는 방향키로 조작하게 해 줘. 한 판은 30초야. 일단 파일로 받아 볼게.
+> 별빛 산책이라는 게임을 만들어 줘. 화면을 눌러 두 줄을 오가며 별을 세 개 받으면 성공이야. 천천히 시작하고 싶어. 수정할 소스와 검사한 ZUKU용 파일을 줘.
+
+## 어떤 파일을 받으면 될까요?
+
+| 하고 싶은 일 | 필요한 파일 |
+| --- | --- |
+| 채팅에서 게임 만들기 | [ZUKU 플러그인](https://github.com/zukuapp/zuku-game-maker/releases/latest) · 아래 설치 안내 참고 |
+| 내 컴퓨터에서 직접 개발하기 | [ZUKU CLI 스킬](plugins/zuku-game-maker/skills/zuku-cli/SKILL.md) · `zuku-cli-skill.zip` |
+| 기존 HTML·ZIP·ZWF2 고치기 | [파일 편집과 변환 스킬](plugins/zuku-game-maker/skills/zuku-zwf/SKILL.md) · `zuku-zwf-skill.zip` |
+| 설치 전에 한 판 해 보기 | [달빛 언덕 웹 ZIP](https://github.com/zukuapp/zuku-game-maker/releases/download/v1.3.0/sky-jump.zip) · 압축을 풀고 `index.html` 열기 |
+
+채팅에서 바로 만드는 게임은 점프, 별 받기, 장애물 피하기 세 가지입니다. 속도·목표·색상·언어를 바꿀 수 있어요. [원격 도구 4개](server/README.md)는 로그인 없이 작동합니다. 다운로드 링크를 가진 사람은 누구나 파일을 받을 수 있고 생성 후 15분이 지나면 만료됩니다. 내 컴퓨터에 저장한 파일은 계속 사용할 수 있어요.
 
 ## 바로 해 보기
 
@@ -21,9 +32,24 @@ codex plugin marketplace add zukuapp/zuku-game-maker
 codex plugin add zuku-game-maker@zuku
 ```
 
-설치 후 새 대화에서 **ZUKU**를 선택하세요. 스킬 한 개만 쓰려면 [최신 릴리스](https://github.com/zukuapp/zuku-game-maker/releases/latest)의 `zuku-zwf-skill.zip`을 풀고 `zuku-zwf` 폴더를 에이전트의 스킬 폴더에 넣으세요. Codex 프로젝트에서는 `.agents/skills/zuku-zwf/SKILL.md`가 보여야 합니다.
+설치 후 새 대화에서 **ZUKU**를 선택하세요. CLI 스킬만 쓸 때는 [최신 릴리스](https://github.com/zukuapp/zuku-game-maker/releases/latest)에서 `zuku-cli-skill.zip`을 받아 압축을 푸세요. 프로젝트의 `.agents/skills/zuku-cli/SKILL.md`가 보이도록 폴더를 복사하고 새 대화에서 `$zuku-cli`로 시작하세요.
 
-**플러그인 ZIP을 지원하는 도구**에서는 릴리스의 `ZUKU-1.2.1.zip`을 선택하세요. ZIP 설치와 Python 실행 지원 여부는 사용하는 앱에서 확인하세요.
+일반 플러그인 ZIP을 지원하는 앱에는 `ZUKU-1.3.0.zip`을 사용하세요. `ZUKU-ChatGPT-1.3.0.zip`은 OpenAI 제출용입니다. 두 파일에 같은 원격 도구와 스킬이 들어 있습니다. GitHub 공개와 ChatGPT 디렉터리 등재는 별도 절차입니다.
+
+## ZUKU CLI로 시작하기
+
+Python 3.10 이상과 Node.js 22.15 이상이 설치된 컴퓨터에서 저장소 루트를 열고 실행하세요. 처음 한 번 공식 CLI 0.4.2를 내려받아 확인합니다. 전역 설치는 필요 없어요.
+
+```sh
+CLI=plugins/zuku-game-maker/skills/zuku-cli/scripts/cli.py
+python3 -IBS "$CLI" setup
+python3 -IBS "$CLI" create lantern
+python3 -IBS "$CLI" validate lantern
+python3 -IBS "$CLI" package lantern --format zwf
+python3 -IBS "$CLI" validate lantern/dist/lantern-0.1.0.zwf
+```
+
+[계정 없이 AIST 게임 만들어 보기](plugins/zuku-game-maker/skills/zuku-cli/references/commands.md) · [초안과 공개 구분하기](plugins/zuku-game-maker/skills/zuku-cli/references/publishing.md)
 
 ## 계정과 공개 범위
 

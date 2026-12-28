@@ -9,7 +9,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from package import artifacts, ROOT, SKILL, require
+from package import artifacts, ROOT, SKILL, CLI, require
 
 
 def main():
@@ -21,7 +21,20 @@ def main():
             z = home/name
             z.write_bytes(payload)
             with zipfile.ZipFile(z) as archive:
-                archive.extractall(home)
+                if name.startswith('ZUKU-ChatGPT-'):
+                    require(not any(f.startswith('.') for f in archive.namelist()), 'portal layout')
+                    remote = json.loads(archive.read('mcp.json'))
+                    server = remote['mcpServers']['zuku-cli']
+                    require(server.pop('extensions') == {'com.openai': {'auth': {'type': 'none'}}}, 'auth')
+                    require(remote == json.loads((home/'mcp.json').read_text()), 'transport drift')
+                    require(all(archive.read(f) == (home/f).read_bytes() for f in archive.namelist()
+                                if f != 'mcp.json'), 'different ChatGPT skill')
+                else:
+                    archive.extractall(home)
+        for item in (home/CLI).rglob('*'):
+            if item.is_file():
+                require(item.read_bytes() == (home/'zuku-cli'/item.relative_to(home/CLI)).read_bytes(), 'CLI drift')
+        require((home/'mcp.json').exists() and (home/'.mcp.json').exists(), 'MCP missing')
         base = home/SKILL
         for f in base.rglob('*'):
             if f.is_file():

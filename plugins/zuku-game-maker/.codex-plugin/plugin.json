@@ -4,8 +4,10 @@
     "name": "ZUKU",
     "url": "https://zuku.kr/"
   },
-  "version": "1.2.1",
+  "version": "1.3.0",
   "keywords": [
+    "ZUKU CLI",
+    "AIST",
     "ZUKU",
     "JUMP",
     "ZWF2",
@@ -18,20 +20,21 @@
     "category": "Developer Tools",
     "composerIcon": "./assets/zuku.png",
     "defaultPrompt": [
-      "Make a game where I dodge falling stars on my phone. Give me a file to try first.",
-      "Check why my game is missing pictures after I upload it.",
-      "Save this game as a draft on my ZUKU account. Keep it unpublished."
+      "Make a game where I catch three stars. Give me a file to play and the editable source.",
+      "Make a jumping game called Moon Hill. Check the file before I upload it to ZUKU.",
+      "My game loads Hero.png but I have hero.png and index.html. What should I fix?"
     ],
     "developerName": "ZUKU",
     "displayName": "ZUKU",
     "logo": "./assets/zuku.png",
-    "longDescription": "Describe your game or bring your own HTML, ZIP or ZWF2 project. Build a playable game, check its files and try it on a phone or computer. Save a draft or publish it to your own ZUKU account when you choose. File tools require a host that can run Python. You can also upload the finished file on ZUKU.",
-    "shortDescription": "Make and share a game on ZUKU",
+    "longDescription": "Make a game and get a file you can play or edit. Choose a jumping, catching or dodging game, set the pace and check for missing pictures. Download your files within 15 minutes. Use the ZUKU site or local tools to save a draft or publish when you choose. Local editing and account features require a compatible computer.",
+    "shortDescription": "Make a game you can play",
     "websiteURL": "https://github.com/zukuapp/zuku-game-maker",
     "supportURL": "https://github.com/zukuapp/zuku-game-maker/blob/main/SUPPORT.md",
     "privacyPolicyURL": "https://zuku.kr/w/privacy",
     "termsOfServiceURL": "https://zuku.kr/w/terms"
   },
-  "description": "Describe your game or bring your own HTML, ZIP or ZWF2 project. Build a playable game, check its files and try it on a phone or computer. Save a draft or publish it to your own ZUKU account when you choose. File tools require a host that can run Python. You can also upload the finished file on ZUKU.",
-  "skills": "./skills"
+  "description": "Make a game and get a file you can play or edit. Choose a jumping, catching or dodging game, set the pace and check for missing pictures. Download your files within 15 minutes. Use the ZUKU site or local tools to save a draft or publish when you choose. Local editing and account features require a compatible computer.",
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
 }

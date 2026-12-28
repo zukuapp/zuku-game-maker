@@ -1,0 +1,9 @@
+server/node_modules/
+server/output/
+server/proof/
+dist/
+__pycache__/
+*.py[cod]
+.zukujs/
+.env
+.env.*

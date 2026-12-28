@@ -1,4 +1,4 @@
-"""Build a reproducible public plugin and a standalone skill using only Python 3."""
+"""Build a reproducible public plugin and standalone skills using only Python 3."""
 import argparse
 import ast
 import hashlib
@@ -13,9 +13,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / 'plugins/zuku-game-maker'
 SKILL = 'skills/zuku-zwf/'
+CLI = 'skills/zuku-cli/'
+SERVER = 'https://git.zuku.kr/cli/mcp'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
 EXPECTED = {
-    'plugin.json', '.codex-plugin/plugin.json', 'assets/zuku.png',
+    'plugin.json', '.codex-plugin/plugin.json', 'assets/zuku.png', 'mcp.json', '.mcp.json',
+    *(CLI + item for item in ('SKILL.md', 'agents/openai.yaml', 'references/commands.md',
+        'references/chat.md', 'references/publishing.md', 'scripts/cli.py', 'scripts/jump.mjs')),
     *(SKILL + item for item in (
         'SKILL.md', 'agents/openai.yaml', 'assets/index.html',
         'references/jump.md', 'references/publish.md', 'references/account.md',
@@ -50,8 +54,14 @@ def check(files):
     require(portable['$schema'] == SCHEMA, 'schema')
     for obj in (portable, codex):
         require(obj['name'] == 'zuku-game-maker' and obj['author']['name'] == 'ZUKU', 'publisher')
-        require(not {'apps', 'mcpServers', 'hooks'}.intersection(obj), 'unexpected binding')
+        require(not {'apps', 'hooks'}.intersection(obj), 'unexpected binding')
         require('apps' not in obj.get('extensions', {}).get('com.openai', {}), 'app binding')
+    require('mcpServers' not in portable and codex['mcpServers'] == './.mcp.json', 'MCP discovery')
+    remote = json.loads(files['mcp.json'])
+    require(remote == {'$schema': SCHEMA.replace('plugin.schema','mcp.schema'),
+        'mcpServers': {'zuku-cli': {'type': 'streamable-http', 'url': SERVER}}}, 'CLI server binding')
+    require(json.loads(files['.mcp.json']) == {'mcpServers': {'zuku-cli': {'type': 'http',
+            'url': SERVER}}}, 'Codex server binding')
     version = portable['version']
     require(re.fullmatch(r'\d+\.\d+\.\d+', version) and codex['version'] == version, 'version')
     op = portable['extensions']['com.openai']
@@ -61,6 +71,11 @@ def check(files):
     require(info['category'] == 'Developer Tools', 'category')
     require(op['publication']['countries'] == [] and op['publication']['release_notes'], 'publication')
     require(op['review']['commerce'] is False and op['review']['commerce_description'], 'commerce')
+    cases = op['review']['test_cases']
+    require(len(cases['positive']) == 5 and len(cases['negative']) == 3, 'MCP cases')
+    require(len({row['prompt'] for row in cases['positive'] + cases['negative']}) == 8, 'unique prompts')
+    require({t.strip() for row in cases['positive'] for t in row['tools_triggered'].split(',')} ==
+            {'zuku_create_game', 'zuku_check_files', 'zuku_package_game', 'zuku_validate_game'}, 'MCP coverage')
     prompts = info['defaultPrompt']
     require(1 <= len(prompts) == len(set(' '.join(s.split()) for s in prompts)) <= 3, 'examples')
     require(all(s.strip() and len(s) <= 128 and '\n' not in s and '@' not in s for s in prompts), 'examples')
@@ -90,9 +105,20 @@ def artifacts():
         require(not path.is_symlink() and (path.is_file() or path.is_dir()), 'ordinary files only')
     files = {p.relative_to(PACK).as_posix(): p.read_bytes() for p in PACK.rglob('*') if p.is_file()}
     version = check(files)
-    skill = {'zuku-zwf/' + k[len(SKILL):]: b for k, b in files.items() if k.startswith(SKILL)}
-    skill.update({'zuku-zwf/LICENSE': (ROOT/'LICENSE').read_bytes(), 'zuku-zwf/NOTICE': (ROOT/'NOTICE').read_bytes()})
-    result = {'ZUKU-' + version + '.zip': bundle(files), 'zuku-zwf-skill.zip': bundle(skill)}
+    result = {'ZUKU-' + version + '.zip': bundle(files)}
+    # The generic 1.0.0 schema forbids per-server extensions. OpenAI requires
+    # auth.type on the remote server for Directory intake. Ship distinct ZIPs.
+    portal = {k: v for k, v in files.items() if not k.startswith('.')}
+    remote = json.loads(portal['mcp.json'])
+    remote['mcpServers']['zuku-cli']['extensions'] = {'com.openai': {'auth': {'type': 'none'}}}
+    portal['mcp.json'] = (json.dumps(remote, ensure_ascii=False, indent=2) + '\n').encode()
+    result['ZUKU-ChatGPT-' + version + '.zip'] = bundle(portal)
+    for path in (SKILL, CLI):
+        folder = path.split('/')[1]
+        skill = {folder + '/' + k[len(path):]: b for k, b in files.items() if k.startswith(path)}
+        for label in ('LICENSE', 'NOTICE'):
+            skill[folder + '/' + label] = (ROOT / label).read_bytes()
+        result[folder + '-skill.zip'] = bundle(skill)
     with zipfile.ZipFile(io.BytesIO(result['ZUKU-' + version + '.zip'])) as z:
         require(check({k: z.read(k) for k in z.namelist()}) == version, 'public package')
     return result

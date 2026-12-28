@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "zuku-cli": {
+      "type": "streamable-http",
+      "url": "https://git.zuku.kr/cli/mcp"
+    }
+  }
+}

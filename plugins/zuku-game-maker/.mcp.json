@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "zuku-cli": {
+      "type": "http",
+      "url": "https://git.zuku.kr/cli/mcp"
+    }
+  }
+}
