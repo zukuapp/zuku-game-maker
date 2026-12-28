@@ -1,0 +1,65 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "ZUKU",
+    "url": "https://zuku.kr/"
+  },
+  "description": "Describe your game or bring your own HTML, ZIP or ZWF2 project. Build a playable game, check its files and try it on a phone or computer. Save a draft or publish it to your own ZUKU account when you choose. File tools require a host that can run Python. You can also upload the finished file on ZUKU.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "brandColor": "#EC008C",
+        "category": "Developer Tools",
+        "composerIcon": "./assets/zuku.png",
+        "defaultPrompt": [
+          "Make a game where I dodge falling stars on my phone. Give me a file to try first.",
+          "Check why my game is missing pictures after I upload it.",
+          "Save this game as a draft on my ZUKU account. Keep it unpublished."
+        ],
+        "developerName": "ZUKU",
+        "displayName": "ZUKU",
+        "logo": "./assets/zuku.png",
+        "longDescription": "Describe your game or bring your own HTML, ZIP or ZWF2 project. Build a playable game, check its files and try it on a phone or computer. Save a draft or publish it to your own ZUKU account when you choose. File tools require a host that can run Python. You can also upload the finished file on ZUKU.",
+        "shortDescription": "Make and share a game on ZUKU",
+        "websiteURL": "https://github.com/zukuapp/zuku-game-maker",
+        "supportURL": "https://github.com/zukuapp/zuku-game-maker/blob/main/SUPPORT.md",
+        "privacyPolicyURL": "https://zuku.kr/w/privacy",
+        "termsOfServiceURL": "https://zuku.kr/w/terms"
+      },
+      "review": {
+        "prompts": [
+          "Make a game where I dodge falling stars on my phone. Give me a file to try first.",
+          "Check why my game is missing pictures after I upload it.",
+          "Save this game as a draft on my ZUKU account. Keep it unpublished.",
+          "별똥별을 피하면서 오래 살아남는 게임을 만들어 줘. 휴대폰으로도 하고 싶어.",
+          "내 ZUKU 계정에 이 게임을 초안으로 올려 줘. 아직 공개하지 마.",
+          "게임을 시작하면 그림이 안 보여. 첨부한 파일을 보고 고쳐 줘."
+        ],
+        "commerce": false,
+        "commerce_description": "The plugin is free. It does not sell items or process purchases."
+      },
+      "publication": {
+        "countries": [],
+        "translations": {
+          "ko-KR": {
+            "subtitle": "나만의 게임을 만들고 ZUKU에 올려 보세요",
+            "description": "아이디어를 말하면 휴대폰과 PC에서 즐길 게임을 만들어 드려요. 이미 만든 게임은 파일을 첨부해 고치거나 새 스테이지를 추가해 보세요. 마음에 들면 ZUKU에 초안으로 저장하거나 공개할 수 있어요."
+          }
+        },
+        "release_notes": "Create, edit and check ZWF2 games. Review a draft or publication plan, link a ZUKU account by device approval and confirm the saved result. Includes safer file checks and recovery after an interrupted upload."
+      }
+    }
+  },
+  "keywords": [
+    "ZUKU",
+    "JUMP",
+    "ZWF2",
+    "HTML5",
+    "게임 제작",
+    "주전자닷컴"
+  ],
+  "name": "zuku-game-maker",
+  "version": "1.2.1",
+  "homepage": "https://github.com/zukuapp/zuku-game-maker",
+  "repository": "https://github.com/zukuapp/zuku-game-maker"
+}

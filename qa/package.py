@@ -1,0 +1,109 @@
+"""Build a reproducible public plugin and a standalone skill using only Python 3."""
+import argparse
+import ast
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import stat
+import struct
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PACK = ROOT / 'plugins/zuku-game-maker'
+SKILL = 'skills/zuku-zwf/'
+SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
+EXPECTED = {
+    'plugin.json', '.codex-plugin/plugin.json', 'assets/zuku.png',
+    *(SKILL + item for item in (
+        'SKILL.md', 'agents/openai.yaml', 'assets/index.html',
+        'references/jump.md', 'references/publish.md', 'references/account.md',
+        'scripts/account.py', 'scripts/publish.py', 'scripts/zwf.py',
+        'scripts/refs.py', 'scripts/deploy.py', 'scripts/zuku.py')),
+}
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def bundle(files):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, 'w') as output:
+        for name, content in sorted(files.items()):
+            info = zipfile.ZipInfo(name, (2026, 12, 28, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | 0o644) << 16
+            output.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    with zipfile.ZipFile(data) as z:
+        require(z.namelist() == sorted(files) and not z.testzip(), 'ZIP inventory')
+        require(all(z.read(n) == v for n, v in files.items()), 'ZIP reread')
+    return data.getvalue()
+
+
+def check(files):
+    require(set(files) == EXPECTED, 'unexpected file or missing dependency')
+    portable = json.loads(files['plugin.json'])
+    codex = json.loads(files['.codex-plugin/plugin.json'])
+    require(portable['$schema'] == SCHEMA, 'schema')
+    for obj in (portable, codex):
+        require(obj['name'] == 'zuku-game-maker' and obj['author']['name'] == 'ZUKU', 'publisher')
+        require(not {'apps', 'mcpServers', 'hooks'}.intersection(obj), 'unexpected binding')
+        require('apps' not in obj.get('extensions', {}).get('com.openai', {}), 'app binding')
+    version = portable['version']
+    require(re.fullmatch(r'\d+\.\d+\.\d+', version) and codex['version'] == version, 'version')
+    op = portable['extensions']['com.openai']
+    info = op['interface']
+    require(info == codex['interface'] and codex['skills'] == './skills', 'interface')
+    require(info['displayName'] == info['developerName'] == 'ZUKU', 'identity')
+    require(info['category'] == 'Developer Tools', 'category')
+    require(op['publication']['countries'] == [] and op['publication']['release_notes'], 'publication')
+    require(op['review']['commerce'] is False and op['review']['commerce_description'], 'commerce')
+    prompts = info['defaultPrompt']
+    require(1 <= len(prompts) == len(set(' '.join(s.split()) for s in prompts)) <= 3, 'examples')
+    require(all(s.strip() and len(s) <= 128 and '\n' not in s and '@' not in s for s in prompts), 'examples')
+    require(1 <= len(op['review']['prompts']) <= 20 and
+            all(0 < len(s.strip()) <= 4000 for s in op['review']['prompts']), 'review')
+    ko = op['publication']['translations']['ko-KR']
+    for subtitle, desc in [(info['shortDescription'], info['longDescription']), (ko['subtitle'], ko['description'])]:
+        require(0 < len(subtitle) <= 30 and 0 < len(desc) <= 4000, 'listing length')
+    for field in ('websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL'):
+        url = info[field]
+        require(url.startswith(('https://zuku.kr/', 'https://github.com/zukuapp/')) and len(url) <= 1024, field)
+    for field in ('composerIcon', 'logo'):
+        png = files[info[field].removeprefix('./')]
+        w, h = struct.unpack('>II', png[16:24])
+        require(png[:8] == b'\x89PNG\r\n\x1a\n' and 256 <= w == h and len(png) < 5 * 1024**2, 'icon')
+    for f, data in files.items():
+        if f.endswith('.py'):
+            ast.parse(data, filename=f)
+        if f.endswith('.md'):
+            for name in re.findall(r'\]\(([^)]+)\)', data.decode()):
+                require(name.startswith('https://') or str(Path(f).parent / name) in files, 'local link in ' + f)
+    return version
+
+
+def artifacts():
+    for path in PACK.rglob('*'):
+        require(not path.is_symlink() and (path.is_file() or path.is_dir()), 'ordinary files only')
+    files = {p.relative_to(PACK).as_posix(): p.read_bytes() for p in PACK.rglob('*') if p.is_file()}
+    version = check(files)
+    skill = {'zuku-zwf/' + k[len(SKILL):]: b for k, b in files.items() if k.startswith(SKILL)}
+    skill.update({'zuku-zwf/LICENSE': (ROOT/'LICENSE').read_bytes(), 'zuku-zwf/NOTICE': (ROOT/'NOTICE').read_bytes()})
+    result = {'ZUKU-' + version + '.zip': bundle(files), 'zuku-zwf-skill.zip': bundle(skill)}
+    with zipfile.ZipFile(io.BytesIO(result['ZUKU-' + version + '.zip'])) as z:
+        require(check({k: z.read(k) for k in z.namelist()}) == version, 'public package')
+    return result
+
+
+if __name__ == '__main__':
+    args = argparse.ArgumentParser()
+    args.add_argument('output', type=Path)
+    directory = args.parse_args().output
+    directory.mkdir(exist_ok=True, parents=True)
+    for filename, data in artifacts().items():
+        with (directory/filename).open('xb') as output:
+            output.write(data)
+        print(hashlib.sha256(data).hexdigest(), ' ', filename, sep='')

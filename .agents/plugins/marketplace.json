@@ -1,0 +1,17 @@
+{
+  "name": "zuku",
+  "plugins": [
+    {
+      "name": "zuku-game-maker",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zuku-game-maker"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
